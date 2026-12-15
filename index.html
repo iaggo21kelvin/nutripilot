@@ -1271,17 +1271,33 @@
     // ==================== MOTOR DE SONS CONCEITUAIS (WEB AUDIO API) ====================
     let soundEnabled = localStorage.getItem(SOUND_PREF_KEY) !== 'off';
     let audioCtx = null;
+    let audioUnlocked = false;
 
-    function getAudioCtx() {
+    function ensureAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
       if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return null;
         audioCtx = new Ctx();
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
       return audioCtx;
+    }
+
+    // Desbloqueia o áudio no 1º toque (obrigatório no iPhone Safari, Chrome mobile e iframes)
+    function unlockAudio() {
+      if (audioUnlocked && audioCtx && audioCtx.state === 'running') return;
+      try {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        audioUnlocked = true;
+      } catch {}
     }
 
     function haptic(pattern = 12) {
@@ -1305,6 +1321,7 @@
       localStorage.setItem(SOUND_PREF_KEY, soundEnabled ? 'on' : 'off');
       updateSoundBtn();
       if (soundEnabled) {
+        unlockAudio();
         playSound('habit');
         showToast('🔊 Efeitos sonoros ativados!');
       } else {
@@ -1312,76 +1329,89 @@
       }
     }
 
-    // Sintetiza sons curtos, orgânicos e temáticos sem depender de arquivos externos
+    // Sintetiza sons curtos, limpos e audíveis em celular e PC (aguarda resume() antes de tocar)
     function playSound(kind) {
       if (!soundEnabled) return;
       try {
-        const ctx = getAudioCtx();
+        const ctx = ensureAudioCtx();
         if (!ctx) return;
-        const now = ctx.currentTime;
 
-        const playTone = (freqStart, freqEnd, dur, type = 'sine', vol = 0.08, delay = 0) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freqStart, now + delay);
-          if (freqEnd && freqEnd !== freqStart) {
-            osc.frequency.exponentialRampToValueAtTime(freqEnd, now + delay + dur);
+        const schedule = () => {
+          const now = ctx.currentTime + 0.01;
+          const master = ctx.createGain();
+          master.gain.setValueAtTime(0.85, now);
+          master.connect(ctx.destination);
+
+          const playTone = (freqStart, freqEnd, dur, type = 'sine', vol = 0.25, delay = 0) => {
+            const t0 = now + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, t0);
+            if (freqEnd && freqEnd !== freqStart) {
+              osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+            }
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(gain);
+            gain.connect(master);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.03);
+          };
+
+          if (kind === 'water') {
+            // Gotinha d'água líquida e cristalina subindo
+            playTone(380, 980, 0.14, 'sine', 0.32, 0);
+            playTone(760, 1460, 0.09, 'sine', 0.20, 0.075);
+            haptic(14);
+          } else if (kind === 'waterMinus') {
+            // Gota descendo suavemente
+            playTone(640, 300, 0.13, 'sine', 0.24, 0);
+            haptic(8);
+          } else if (kind === 'meal') {
+            // Pop orgânico de marimba em 2 notas calorosas
+            playTone(523.25, 523.25, 0.13, 'triangle', 0.28, 0);
+            playTone(783.99, 783.99, 0.20, 'triangle', 0.26, 0.07);
+            haptic(16);
+          } else if (kind === 'habit') {
+            // Estalo musical limpo de conclusão
+            playTone(659.25, 659.25, 0.09, 'sine', 0.24, 0);
+            playTone(987.77, 987.77, 0.15, 'sine', 0.24, 0.055);
+            haptic(10);
+          } else if (kind === 'tab') {
+            // Toque suave de navegação
+            playTone(360, 210, 0.055, 'triangle', 0.16, 0);
+          } else if (kind === 'delete') {
+            // Som suave de remover/desfazer
+            playTone(330, 150, 0.15, 'triangle', 0.22, 0);
+            haptic(10);
+          } else if (kind === 'aiSend') {
+            // Brilho sutil ao enviar mensagem para a IA
+            playTone(520, 880, 0.13, 'sine', 0.22, 0);
+          } else if (kind === 'aiReply') {
+            // Acorde cristalino quando a IA responde
+            playTone(659.25, 659.25, 0.14, 'sine', 0.20, 0);
+            playTone(830.61, 830.61, 0.16, 'sine', 0.20, 0.065);
+            playTone(1046.5, 1046.5, 0.24, 'sine', 0.22, 0.13);
+          } else if (kind === 'goalHit') {
+            // Fanfarra de conquista (Dó-Mi-Sol-Dó)
+            playTone(523.25, 523.25, 0.14, 'triangle', 0.26, 0);
+            playTone(659.25, 659.25, 0.14, 'triangle', 0.26, 0.085);
+            playTone(783.99, 783.99, 0.16, 'triangle', 0.26, 0.17);
+            playTone(1046.5, 1046.5, 0.35, 'sine', 0.30, 0.255);
+            haptic([18, 45, 25]);
+          } else if (kind === 'error') {
+            // Aviso suave
+            playTone(250, 200, 0.12, 'sine', 0.22, 0);
+            playTone(195, 165, 0.14, 'sine', 0.22, 0.12);
           }
-          gain.gain.setValueAtTime(0.0001, now + delay);
-          gain.gain.linearRampToValueAtTime(vol, now + delay + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + delay);
-          osc.stop(now + delay + dur + 0.02);
         };
 
-        if (kind === 'water') {
-          // Gotinha d'água líquida subindo
-          playTone(390, 920, 0.13, 'sine', 0.11, 0);
-          playTone(780, 1280, 0.08, 'sine', 0.05, 0.07);
-          haptic(14);
-        } else if (kind === 'waterMinus') {
-          // Gota descendo suavemente
-          playTone(620, 340, 0.11, 'sine', 0.07, 0);
-          haptic(8);
-        } else if (kind === 'meal') {
-          // Pop orgânico de marimba (2 notas calorosas)
-          playTone(523.25, 523.25, 0.11, 'triangle', 0.10, 0);
-          playTone(783.99, 783.99, 0.17, 'sine', 0.09, 0.065);
-          haptic(16);
-        } else if (kind === 'habit') {
-          // Check limpo de bolha/estalo musical
-          playTone(659.25, 659.25, 0.07, 'sine', 0.08, 0);
-          playTone(987.77, 987.77, 0.11, 'sine', 0.07, 0.045);
-          haptic(10);
-        } else if (kind === 'tab') {
-          // Toque de madeira ultrassuave (quase imperceptível)
-          playTone(320, 220, 0.045, 'triangle', 0.04, 0);
-        } else if (kind === 'delete') {
-          // Desfazer / remover suave para baixo
-          playTone(300, 155, 0.13, 'triangle', 0.07, 0);
-          haptic(10);
-        } else if (kind === 'aiSend') {
-          // Brilho sutil ao enviar mensagem para IA
-          playTone(480, 740, 0.11, 'sine', 0.06, 0);
-        } else if (kind === 'aiReply') {
-          // Acorde cristalino quando a IA responde
-          playTone(659.25, 659.25, 0.12, 'sine', 0.06, 0);
-          playTone(830.61, 830.61, 0.14, 'sine', 0.06, 0.06);
-          playTone(1046.5, 1046.5, 0.20, 'sine', 0.06, 0.12);
-        } else if (kind === 'goalHit') {
-          // Fanfarra minimalista de conquista (Dó-Mi-Sol-Dó)
-          playTone(523.25, 523.25, 0.13, 'triangle', 0.09, 0);
-          playTone(659.25, 659.25, 0.13, 'triangle', 0.09, 0.08);
-          playTone(783.99, 783.99, 0.15, 'triangle', 0.09, 0.16);
-          playTone(1046.5, 1046.5, 0.32, 'sine', 0.11, 0.24);
-          haptic([18, 45, 25]);
-        } else if (kind === 'error') {
-          // Aviso suave sem susto
-          playTone(240, 210, 0.10, 'sine', 0.06, 0);
-          playTone(195, 175, 0.12, 'sine', 0.06, 0.11);
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(schedule).catch(() => {});
+        } else {
+          schedule();
         }
       } catch {}
     }
@@ -4058,6 +4088,10 @@ Retorne APENAS JSON válido no formato:
       switchScannerMode('prato', true);
       switchTab('hoje', true);
       initInstallBanner();
+      // Desbloqueia o áudio automaticamente no primeiro toque/clique em qualquer lugar
+      ['pointerdown', 'touchstart', 'click'].forEach(evt => {
+        window.addEventListener(evt, unlockAudio, { passive: true });
+      });
       // Se for uma pessoa nova entrando pela primeira vez, abre automaticamente o cadastro guiado
       if (!state.profile.onboarded && !state.profile.name && Object.keys(state.days).length === 0) {
         openOnboarding(false, true);
