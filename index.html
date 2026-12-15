@@ -84,6 +84,19 @@
     .typing-dot { animation: dotBounce 1.2s infinite ease-in-out; }
     .typing-dot:nth-child(2) { animation-delay: 0.15s; }
     .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes confettiFall {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.5); opacity: 0; }
+    }
+    .np-confetti {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 90;
+      animation: confettiFall 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-surface-950 text-slate-100 min-h-screen pb-24 selection:bg-emerald-500/30">
@@ -105,6 +118,9 @@
           <span>🔥</span><span id="streakCount">0</span>
           <span id="shieldBadge" class="ml-0.5 text-[11px]" title="Escudo semanal disponível">🛡️</span>
         </button>
+
+        <!-- Botão Som On/Off -->
+        <button id="soundToggleBtn" onclick="toggleSound()" class="w-9 h-9 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700/70 flex items-center justify-center text-sm active:scale-95 transition-transform" title="Ativar ou silenciar sons">🔊</button>
 
         <!-- Botão Horários & Treino -->
         <button onclick="openRoutineShortcut()" class="w-9 h-9 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700/70 flex items-center justify-center text-sm" title="Horários & Treino">⏰</button>
@@ -812,7 +828,7 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-amber-400 flex items-center justify-center text-base text-slate-950 font-extrabold shrink-0">✨</div>
           <div class="min-w-0">
-            <h3 class="font-extrabold text-sm text-white leading-tight truncate">NutriPilot IA — Tire suas dúvidas</h3>
+            <h3 class="font-extrabold text-sm text-white leading-tight truncate">NutriPilot IA — Copiloto Pessoal</h3>
             <p id="chatContextSubtitle" class="text-[11px] text-emerald-400 font-semibold truncate">Conectado ao seu saldo de hoje</p>
           </div>
         </div>
@@ -820,6 +836,15 @@
           <button onclick="clearAiChat()" class="px-2.5 py-1.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-[11px] font-bold text-slate-300" title="Limpar conversa">🧹 Limpar</button>
           <button onclick="closeAiChat()" class="w-8 h-8 rounded-full bg-surface-800 hover:bg-surface-700 font-bold text-slate-200 flex items-center justify-center">✕</button>
         </div>
+      </div>
+
+      <!-- Aviso claro quando a chave API ainda não foi colada neste aparelho -->
+      <div id="chatApiWarningBanner" class="hidden px-3.5 py-2.5 bg-amber-500/15 border-b border-amber-500/35 flex items-center justify-between gap-2 shrink-0">
+        <div class="text-[11px] text-amber-200 leading-snug min-w-0">
+          <p class="font-extrabold text-amber-300">⚠️ IA em modo offline neste aparelho</p>
+          <p class="text-[10px] text-amber-100/80">Cole a chave gratuita para responder qualquer dúvida e adaptar sua dieta.</p>
+        </div>
+        <button onclick="openApiModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-[11px] shrink-0 active:scale-95">🔑 Colar chave</button>
       </div>
 
       <!-- Área de Mensagens -->
@@ -830,7 +855,8 @@
       <!-- Chips de Perguntas Rápidas -->
       <div class="px-3.5 py-2 bg-surface-900/70 border-t border-slate-800/80 shrink-0">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button onclick="sendQuickChip('🎯 O que comer pra fechar macros hoje?')" class="px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-slate-700 text-[11px] font-bold text-emerald-300 shrink-0">🎯 Fechar macros</button>
+          <button onclick="sendQuickChip('🎯 O que comer pra fechar meus macros hoje?')" class="px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-slate-700 text-[11px] font-bold text-emerald-300 shrink-0">🎯 Fechar macros</button>
+          <button onclick="sendQuickChip('📅 Adapte minha dieta e horários à minha rotina')" class="px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-emerald-500/40 text-[11px] font-bold text-emerald-300 shrink-0">📅 Adaptar dieta</button>
           <button onclick="sendQuickChip('💸 Opção barata em 10 min')" class="px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-slate-700 text-[11px] font-bold text-slate-200 shrink-0">💸 Barata 10 min</button>
           <button onclick="sendQuickChip('🍫 Estou com vontade de doce, o que comer?')" class="px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-slate-700 text-[11px] font-bold text-slate-200 shrink-0">🍫 Vontade de doce</button>
           <button onclick="sendQuickChip('🧯 Saí da linha, como compensar sem culpa?')" class="px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-slate-700 text-[11px] font-bold text-amber-300 shrink-0">🧯 Saí da linha</button>
@@ -855,7 +881,7 @@
           <input id="chatPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleChatPhoto(event)" />
         </label>
         <button onclick="startChatVoice()" class="w-10 h-10 rounded-2xl bg-surface-800 hover:bg-surface-700 border border-slate-700 flex items-center justify-center text-base shrink-0 active:scale-95" title="Falar dúvida">🎤</button>
-        <input id="chatInput" type="text" placeholder="Pergunte ou use /hoje, /rapido, /troca..." onkeydown="if(event.key==='Enter') sendAiChatMessage()" class="flex-1 min-w-0 rounded-2xl bg-surface-950 border border-slate-700 px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        <input id="chatInput" type="text" placeholder="Ex: Quantas tâmaras posso comer? Adapte minha dieta..." onkeydown="if(event.key==='Enter') sendAiChatMessage()" class="flex-1 min-w-0 rounded-2xl bg-surface-950 border border-slate-700 px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
         <button id="chatSendBtn" onclick="sendAiChatMessage()" class="w-10 h-10 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shrink-0 active:scale-95">➤</button>
       </div>
     </div>
@@ -864,16 +890,19 @@
   <!-- ==================== MODAIS ==================== -->
 
   <!-- Modal API -->
-  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4">
+  <div id="apiModal" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-extrabold text-base">🔑 API do Google AI Studio</h3>
-        <button onclick="closeModal('apiModal')" class="w-8 h-8 rounded-full bg-surface-800 font-bold">✕</button>
+        <div>
+          <h3 class="font-extrabold text-base text-white">🔑 Conectar IA Gemini</h3>
+          <p class="text-[11px] text-slate-400">Fica salva só na memória privada do seu celular</p>
+        </div>
+        <button onclick="closeModal('apiModal')" class="w-8 h-8 rounded-full bg-surface-800 font-bold text-slate-300">✕</button>
       </div>
-      <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-200 space-y-1">
-        <p class="font-bold">Chave gratuita em 30 segundos:</p>
-        <p>1. Acesse <a href="https://aistudio.google.com/apikey" target="_blank" class="underline font-bold text-emerald-400">aistudio.google.com/apikey</a></p>
-        <p>2. Clique em <b>Create API Key</b> e cole abaixo. Fica salva só no seu celular.</p>
+      <div class="rounded-2xl bg-surface-950 border border-slate-800 p-3 text-[11px] text-slate-300 leading-relaxed">
+        Precisa de uma chave grátis? Crie em 30s no
+        <a href="https://aistudio.google.com/apikey" target="_blank" class="text-emerald-400 font-extrabold underline">Google AI Studio ↗</a>
+        e cole abaixo.
       </div>
       <div class="space-y-2.5">
         <div class="relative flex items-center">
@@ -1147,7 +1176,7 @@
   </div>
 
   <!-- Toast Flutuante com Desfazer (6s) -->
-  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-surface-800 border border-emerald-500/40 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 max-w-[92vw]">
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] bg-surface-800 border border-emerald-500/40 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 max-w-[92vw]">
     <span id="toastMsg" class="text-xs font-bold"></span>
     <button id="toastUndoBtn" onclick="runUndo()" class="hidden px-2.5 py-1 rounded-xl bg-amber-500 text-slate-950 text-[11px] font-extrabold shrink-0">↩️ Desfazer</button>
   </div>
@@ -1157,51 +1186,63 @@
     const STORAGE_KEY = 'nutripilot_v2';
     const PROFILES_INDEX_KEY = 'nutripilot_v2_profiles_index';
     const GLOBAL_API_KEY = 'nutripilot_v2_global_api';
+    const SOUND_PREF_KEY = 'nutripilot_v2_sound';
     const AVATAR_OPTIONS = ['🥗', '💪', '🏃', '🧘', '🔥', '🥑', '🏋️', '🌟'];
 
     const DEFAULT_STATE = {
       apiKey: '',
       model: 'gemini-3.5-flash-lite',
+      shieldUsedWeek: null,
       profile: {
-        name: '', avatar: '🥗', notes: '', onboarded: false,
-        sex: 'M', age: 26, height: 173, weight: 75, goal: 'emagrecer',
-        kcalBase: 1900, protBase: 150, carbBase: 195, fatBase: 55, fiberBase: 28, waterBase: 3000,
-        trainBonusKcal: 200, trainBonusCarb: 45, trainBonusWater: 500,
-        workoutTime: '18:30',
-        workoutDays: [1, 2, 4, 5], // 0=Dom .. 6=Sab (Seg, Ter, Qui, Sex)
-        mealSlots: [
-          { time: '05:30', name: 'Café da Manhã' },
-          { time: '12:00', name: 'Almoço' },
-          { time: '16:30', name: 'Lanche / Pré-Treino' },
-          { time: '20:30', name: 'Jantar / Pós-Treino' }
-        ],
+        name: '',
+        avatar: '🥗',
+        notes: '',
+        onboarded: false,
+        sex: 'M',
+        age: 26,
+        height: 173,
+        weight: 75,
+        goal: 'emagrecer',
         phase: 1,
+        kcalBase: 1900,
+        protBase: 150,
+        carbBase: 195,
+        fatBase: 55,
+        fiberBase: 28,
+        waterBase: 3000,
+        trainBonusKcal: 250,
+        trainBonusCarb: 45,
+        trainBonusWater: 500,
+        workoutTime: '18:30',
+        workoutDays: [1, 2, 4, 5],
+        mealSlots: [
+          { time: '07:30', name: 'Café da Manhã' },
+          { time: '12:30', name: 'Almoço' },
+          { time: '16:00', name: 'Lanche / Pré-Treino' },
+          { time: '20:00', name: 'Jantar' }
+        ],
         microChallenges: [
-          { id: 'mc1', text: 'Bater meta de água 5 dias', done: false },
-          { id: 'mc2', text: 'Incluir proteína no lanche da tarde', done: false },
-          { id: 'mc3', text: 'Treinar 4x na semana', done: false }
+          { text: 'Bater a meta de água 3 dias seguidos', done: false },
+          { text: 'Incluir proteína em todas as refeições hoje', done: false },
+          { text: 'Registrar todas as refeições sem pular', done: false }
         ]
       },
-      habits: ['Creatina', 'Café/Pré-treino', 'Cardio', 'Vitamina'],
+      habits: ['Creatina 5g', 'Multivitamínico', 'Fruta / Salada', 'Treino / Passos'],
       favorites: [
-        { id: 'f1', emoji: '🥞', name: 'Tapioca c/ 3 Ovos (Café)', kcal: 390, prot: 20, carb: 46, fat: 14, fiber: 1 },
-        { id: 'f2', emoji: '🍛', name: 'Almoço Arroz + Feijão + Frango', kcal: 580, prot: 54, carb: 66, fat: 9, fiber: 8 },
-        { id: 'f3', emoji: '🥖', name: 'Pão c/ Patê de Frango Desfiado', kcal: 350, prot: 36, carb: 32, fat: 8, fiber: 2 },
-        { id: 'f4', emoji: '🥣', name: 'Banana + Aveia + Iogurte', kcal: 305, prot: 12, carb: 48, fat: 7, fiber: 6 },
-        { id: 'f5', emoji: '🍳', name: 'Omelete 3 Ovos c/ Queijo', kcal: 330, prot: 25, carb: 3, fat: 24, fiber: 0 }
+        { id: 'f_1', emoji: '🍳', name: 'Café Proteico (3 Ovos + Pão + Café)', kcal: 380, prot: 24, carb: 32, fat: 17, fiber: 2 },
+        { id: 'f_2', emoji: '🍛', name: 'Almoço Clássico (Arroz, Feijão, 150g Frango)', kcal: 540, prot: 52, carb: 64, fat: 8, fiber: 9 },
+        { id: 'f_3', emoji: '🥤', name: 'Vitamina Pós-Treino (Whey + Banana + Aveia)', kcal: 310, prot: 28, carb: 42, fat: 4, fiber: 5 }
       ],
       shopping: [
-        { id: 's1', name: 'Peito de frango', qty: '2kg', aisle: 'acougue', bought: false },
-        { id: 's2', name: 'Ovos (bandeja)', qty: '30 un', aisle: 'acougue', bought: false },
-        { id: 's3', name: 'Banana prata', qty: '1 dúzia', aisle: 'hortifruti', bought: false },
-        { id: 's4', name: 'Alface e Tomate', qty: '1 kit', aisle: 'hortifruti', bought: false },
-        { id: 's5', name: 'Arroz e Feijão', qty: '2kg', aisle: 'mercearia', bought: false },
-        { id: 's6', name: 'Aveia em flocos', qty: '500g', aisle: 'mercearia', bought: false },
-        { id: 's7', name: 'Iogurte natural', qty: '4 un', aisle: 'laticinios', bought: false }
+        { id: 's_1', name: 'Peito de frango', qty: '2 kg', aisle: 'acougue', bought: false },
+        { id: 's_2', name: 'Ovos (bandeja 30 un)', qty: '1 cx', aisle: 'acougue', bought: false },
+        { id: 's_3', name: 'Banana prata', qty: '1 dúzia', aisle: 'hortifruti', bought: false },
+        { id: 's_4', name: 'Arroz branco / integral', qty: '2 kg', aisle: 'mercearia', bought: false },
+        { id: 's_5', name: 'Aveia em flocos', qty: '500g', aisle: 'mercearia', bought: false },
+        { id: 's_6', name: 'Iogurte natural', qty: '4 potes', aisle: 'laticinios', bought: false }
       ],
       days: {},
       checkins: [],
-      shieldUsedWeek: '', // YYYY-Www
       chatHistory: []
     };
 
@@ -1209,22 +1250,161 @@
     let activeProfileId = 'p_main';
     let state = loadState();
     let selectedDate = getTodayISO();
-    let undoSnapshot = null;
     let toastTimer = null;
+    let undoSnapshot = null;
     let editingMealId = null;
     let modalFavOnly = false;
     let eatOutSize = 'M';
     let plateImgBase64 = null;
     let labelImgBase64 = null;
-    let selectedInvisibles = new Set();
     let plateScannedItems = [];
     let labelParsed = null;
+    let selectedInvisibles = new Set();
     let chatImgBase64 = null;
     let chatIsSending = false;
+
     let obStep = 1;
     let obCreateNew = false;
     let obSelectedAvatar = '🥗';
     let obWorkoutDays = [1, 2, 4, 5];
+
+    // ==================== MOTOR DE SONS CONCEITUAIS (WEB AUDIO API) ====================
+    let soundEnabled = localStorage.getItem(SOUND_PREF_KEY) !== 'off';
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function haptic(pattern = 12) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch {}
+    }
+
+    function updateSoundBtn() {
+      const btn = document.getElementById('soundToggleBtn');
+      if (!btn) return;
+      btn.textContent = soundEnabled ? '🔊' : '🔇';
+      btn.title = soundEnabled ? 'Sons ativados (toque para silenciar)' : 'Sons silenciados (toque para ativar)';
+      btn.className = soundEnabled
+        ? 'w-9 h-9 rounded-xl bg-surface-800 hover:bg-surface-700 border border-emerald-500/40 flex items-center justify-center text-sm active:scale-95 transition-transform'
+        : 'w-9 h-9 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700/70 opacity-60 flex items-center justify-center text-sm active:scale-95 transition-transform';
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem(SOUND_PREF_KEY, soundEnabled ? 'on' : 'off');
+      updateSoundBtn();
+      if (soundEnabled) {
+        playSound('habit');
+        showToast('🔊 Efeitos sonoros ativados!');
+      } else {
+        showToast('🔇 Efeitos sonoros silenciados.');
+      }
+    }
+
+    // Sintetiza sons curtos, orgânicos e temáticos sem depender de arquivos externos
+    function playSound(kind) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const playTone = (freqStart, freqEnd, dur, type = 'sine', vol = 0.08, delay = 0) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now + delay);
+          if (freqEnd && freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(freqEnd, now + delay + dur);
+          }
+          gain.gain.setValueAtTime(0.0001, now + delay);
+          gain.gain.linearRampToValueAtTime(vol, now + delay + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur + 0.02);
+        };
+
+        if (kind === 'water') {
+          // Gotinha d'água líquida subindo
+          playTone(390, 920, 0.13, 'sine', 0.11, 0);
+          playTone(780, 1280, 0.08, 'sine', 0.05, 0.07);
+          haptic(14);
+        } else if (kind === 'waterMinus') {
+          // Gota descendo suavemente
+          playTone(620, 340, 0.11, 'sine', 0.07, 0);
+          haptic(8);
+        } else if (kind === 'meal') {
+          // Pop orgânico de marimba (2 notas calorosas)
+          playTone(523.25, 523.25, 0.11, 'triangle', 0.10, 0);
+          playTone(783.99, 783.99, 0.17, 'sine', 0.09, 0.065);
+          haptic(16);
+        } else if (kind === 'habit') {
+          // Check limpo de bolha/estalo musical
+          playTone(659.25, 659.25, 0.07, 'sine', 0.08, 0);
+          playTone(987.77, 987.77, 0.11, 'sine', 0.07, 0.045);
+          haptic(10);
+        } else if (kind === 'tab') {
+          // Toque de madeira ultrassuave (quase imperceptível)
+          playTone(320, 220, 0.045, 'triangle', 0.04, 0);
+        } else if (kind === 'delete') {
+          // Desfazer / remover suave para baixo
+          playTone(300, 155, 0.13, 'triangle', 0.07, 0);
+          haptic(10);
+        } else if (kind === 'aiSend') {
+          // Brilho sutil ao enviar mensagem para IA
+          playTone(480, 740, 0.11, 'sine', 0.06, 0);
+        } else if (kind === 'aiReply') {
+          // Acorde cristalino quando a IA responde
+          playTone(659.25, 659.25, 0.12, 'sine', 0.06, 0);
+          playTone(830.61, 830.61, 0.14, 'sine', 0.06, 0.06);
+          playTone(1046.5, 1046.5, 0.20, 'sine', 0.06, 0.12);
+        } else if (kind === 'goalHit') {
+          // Fanfarra minimalista de conquista (Dó-Mi-Sol-Dó)
+          playTone(523.25, 523.25, 0.13, 'triangle', 0.09, 0);
+          playTone(659.25, 659.25, 0.13, 'triangle', 0.09, 0.08);
+          playTone(783.99, 783.99, 0.15, 'triangle', 0.09, 0.16);
+          playTone(1046.5, 1046.5, 0.32, 'sine', 0.11, 0.24);
+          haptic([18, 45, 25]);
+        } else if (kind === 'error') {
+          // Aviso suave sem susto
+          playTone(240, 210, 0.10, 'sine', 0.06, 0);
+          playTone(195, 175, 0.12, 'sine', 0.06, 0.11);
+        }
+      } catch {}
+    }
+
+    function launchConfetti() {
+      const colors = ['#10b981', '#fbbf24', '#38bdf8', '#fb7185', '#a78bfa'];
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight * 0.42;
+      for (let i = 0; i < 20; i++) {
+        const el = document.createElement('div');
+        el.className = 'np-confetti';
+        const angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.35;
+        const dist = 70 + Math.random() * 110;
+        el.style.left = `${cx}px`;
+        el.style.top = `${cy}px`;
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist - 40}px`);
+        el.style.setProperty('--rot', `${Math.round(Math.random() * 360)}deg`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+      }
+    }
 
     // ==================== PERSISTÊNCIA & MULTI-PERFIL ====================
     function escHtml(str) {
@@ -1414,6 +1594,7 @@
       undoSnapshot = null;
       saveState();
       renderHoje();
+      playSound('delete');
       document.getElementById('toast').classList.add('hidden');
       showToast('↩️ Ação desfeita!');
     }
@@ -1429,7 +1610,8 @@
     }
 
     // ==================== NAVEGAÇÃO ====================
-    function switchTab(name) {
+    function switchTab(name, silent = false) {
+      if (!silent) playSound('tab');
       document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
       document.getElementById(`tab-${name}`).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -1451,9 +1633,15 @@
     }
 
     // ==================== API GEMINI ====================
+    function hasApiKey() {
+      return !!(state.apiKey && state.apiKey.trim().length > 10);
+    }
+
     function updateApiDot() {
-      const ok = state.apiKey && state.apiKey.trim().length > 10;
+      const ok = hasApiKey();
       document.getElementById('apiDot').className = ok ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400' : 'w-2 h-2 rounded-full bg-amber-400';
+      const warn = document.getElementById('chatApiWarningBanner');
+      if (warn) warn.classList.toggle('hidden', ok);
     }
 
     function openApiModal() {
@@ -1497,25 +1685,35 @@
       saveState();
       updateApiDot();
       closeModal('apiModal');
-      showToast('✅ Configuração de API salva!');
+      if (!document.getElementById('aiChatDrawer')?.classList.contains('hidden')) {
+        updateChatHeaderStatus();
+      }
+      showToast(hasApiKey() ? '✅ IA Gemini conectada e salva!' : '⚠️ Chave removida (modo offline).');
     }
 
-    async function callGemini(prompt, base64 = null, expectJson = false, systemInstruction = null, overrideModel = null) {
+    async function callGemini(promptOrContents, base64 = null, expectJson = false, systemInstruction = null, overrideModel = null, triedModels = []) {
       const modalOpen = !document.getElementById('apiModal')?.classList.contains('hidden');
       const userKey = modalOpen
         ? (document.getElementById('apiKeyInput')?.value?.trim() || state.apiKey || '')
         : (state.apiKey || DEFAULT_STATE.apiKey || '');
       const key = userKey.trim();
       if (!key) throw new Error('NO_KEY');
+
       const model = overrideModel || (modalOpen ? getSelectedModelFromModal() : (state.model || 'gemini-3.5-flash-lite'));
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
 
-      const parts = [{ text: prompt }];
-      if (base64) {
-        parts.push({ inline_data: { mime_type: 'image/jpeg', data: base64 } });
+      let contents;
+      if (Array.isArray(promptOrContents)) {
+        contents = promptOrContents;
+      } else {
+        const parts = [{ text: promptOrContents }];
+        if (base64) {
+          parts.push({ inline_data: { mime_type: 'image/jpeg', data: base64 } });
+        }
+        contents = [{ role: 'user', parts }];
       }
 
-      const body = { contents: [{ parts }] };
+      const body = { contents };
       if (systemInstruction) {
         body.systemInstruction = { parts: [{ text: systemInstruction }] };
       }
@@ -1535,17 +1733,27 @@
         if (res.ok) {
           const data = await res.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (overrideModel && state.model !== overrideModel) {
+            state.model = overrideModel;
+            saveState();
+          }
           return text.trim();
         }
 
         const errData = await res.json().catch(() => ({}));
         const errMsg = errData?.error?.message || `HTTP ${res.status}`;
-        // Se um modelo antigo estiver selecionado, tenta automaticamente o modelo recomendado
-        if (errMsg.includes('no longer available') && model !== 'gemini-3.5-flash-lite') {
-          state.model = 'gemini-3.5-flash-lite';
-          saveState();
-          return callGemini(prompt, base64, expectJson, systemInstruction, 'gemini-3.5-flash-lite');
+
+        // Fallback automático de modelos caso algum fique indisponível para a chave
+        const modelIssue = res.status === 404 || /no longer available|not found|not supported/i.test(errMsg);
+        if (modelIssue) {
+          const nextTried = [...triedModels, model];
+          const fallbackPool = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+          const nextModel = fallbackPool.find(m => !nextTried.includes(m));
+          if (nextModel) {
+            return callGemini(promptOrContents, base64, expectJson, systemInstruction, nextModel, nextTried);
+          }
         }
+
         lastErr = new Error(errMsg);
         if ((res.status === 429 || res.status >= 500) && attempt < delays.length) {
           await new Promise(r => setTimeout(r, delays[attempt]));
@@ -1618,6 +1826,7 @@
       d.isWorkout = !d.isWorkout;
       saveState();
       renderHoje();
+      playSound('habit');
       showToast(d.isWorkout ? '🏋️ Modo Dia de Treino ativado (+kcal/carbo/água)' : '🛋️ Modo Dia de Descanso ativado');
     }
 
@@ -1796,10 +2005,19 @@
     function addWater(ml) {
       captureUndo();
       const d = getDay(selectedDate);
-      d.water = Math.max(0, (d.water || 0) + ml);
+      const g = getDayGoals(selectedDate);
+      const prev = d.water || 0;
+      d.water = Math.max(0, prev + ml);
       saveState();
       renderHoje();
-      showToast(ml > 0 ? `💧 +${ml}ml de água registrados!` : `💧 ${ml}ml ajustados`, true);
+      if (ml > 0 && prev < g.water && d.water >= g.water) {
+        playSound('goalHit');
+        launchConfetti();
+        showToast('🎉 Meta de água 100% batida hoje!', true);
+      } else {
+        playSound(ml > 0 ? 'water' : 'waterMinus');
+        showToast(ml > 0 ? `💧 +${ml}ml de água registrados!` : `💧 ${ml}ml ajustados`, true);
+      }
     }
 
     function toggleHabit(idx) {
@@ -1807,6 +2025,7 @@
       if (!name) return;
       const d = getDay(selectedDate);
       d.habitsDone[name] = !d.habitsDone[name];
+      playSound(d.habitsDone[name] ? 'habit' : 'tab');
       saveState();
       renderHoje();
     }
@@ -1846,6 +2065,8 @@
     function addMealObj(meal) {
       captureUndo();
       const d = getDay(selectedDate);
+      const g = getDayGoals(selectedDate);
+      const prevProt = getDayTotals(selectedDate).prot;
       const nowTime = new Date().toTimeString().slice(0, 5);
       d.meals.unshift({
         id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -1859,7 +2080,15 @@
       });
       saveState();
       renderHoje();
-      showToast(`✅ ${meal.name} adicionado!`, true);
+      const newProt = getDayTotals(selectedDate).prot;
+      if (prevProt < g.prot && newProt >= g.prot) {
+        playSound('goalHit');
+        launchConfetti();
+        showToast(`🏆 Meta de proteína batida com ${meal.name}!`, true);
+      } else {
+        playSound('meal');
+        showToast(`✅ ${meal.name} adicionado!`, true);
+      }
     }
 
     function addFavoriteToDay(favId) {
@@ -1883,6 +2112,7 @@
       d.meals = d.meals.filter(m => m.id !== mealId);
       saveState();
       renderHoje();
+      playSound('delete');
       showToast('🗑️ Refeição removida.', true);
     }
 
@@ -2145,8 +2375,8 @@
       else selectedInvisibles.add(label);
       initScannerChips();
     }
-
-    function switchScannerMode(mode) {
+    function switchScannerMode(mode, silent = false) {
+      if (!silent) playSound('tab');
       ['prato', 'rotulo', 'simulador'].forEach(m => {
         document.getElementById(`scan-${m}`).classList.toggle('hidden', m !== mode);
       });
@@ -2496,6 +2726,8 @@ Retorne APENAS JSON válido no formato:
       saveState();
       renderModos();
       renderHoje();
+      playSound('goalHit');
+      launchConfetti();
       showToast('🛡️ Escudo semanal ativado! Sua ofensiva está protegida.');
     }
 
@@ -2587,12 +2819,14 @@ Retorne APENAS JSON válido no formato:
       const it = state.shopping.find(x => x.id === id);
       if (!it) return;
       it.bought = !it.bought;
+      playSound(it.bought ? 'habit' : 'tab');
       saveState();
       renderCompras();
     }
 
     function removeShopItem(id) {
       state.shopping = state.shopping.filter(x => x.id !== id);
+      playSound('delete');
       saveState();
       renderCompras();
     }
@@ -2704,6 +2938,8 @@ Retorne APENAS JSON válido no formato:
       const mc = state.profile.microChallenges[i];
       if (!mc) return;
       mc.done = !mc.done;
+      playSound(mc.done ? 'goalHit' : 'tab');
+      if (mc.done) launchConfetti();
       saveState();
       renderEvolucao();
     }
@@ -2711,7 +2947,7 @@ Retorne APENAS JSON válido no formato:
     function saveCheckin() {
       const weight = Number(document.getElementById('chkWeight').value);
       const waist = Number(document.getElementById('chkWaist').value) || null;
-      if (!weight || weight < 30) { showToast('Informe um peso válido.'); return; }
+      if (!weight || weight < 30) { playSound('error'); showToast('Informe um peso válido.'); return; }
       const entry = {
         date: selectedDate,
         weight,
@@ -2727,6 +2963,7 @@ Retorne APENAS JSON válido no formato:
       state.profile.weight = weight;
       saveState();
       renderEvolucao();
+      playSound('meal');
       showToast('📏 Check-in registrado!');
     }
 
@@ -2859,6 +3096,7 @@ Retorne APENAS JSON válido no formato:
       p.workoutTime = document.getElementById('workoutTimeInput').value || '18:30';
       saveState();
       renderHoje();
+      playSound('meal');
       showToast('💾 Perfil, rotina e metas salvos!');
     }
 
@@ -3194,20 +3432,33 @@ Retorne APENAS JSON válido no formato:
       saveState();
       closeModal('onboardingModal');
       renderHoje();
+      playSound('goalHit');
+      launchConfetti();
       showToast(`${obSelectedAvatar} Tudo pronto, ${name}!`);
     }
 
     // ==================== CHAT FLUTUANTE COM IA ====================
+    function updateChatHeaderStatus() {
+      const g = getDayGoals(selectedDate), t = getDayTotals(selectedDate);
+      const remK = Math.max(0, Math.round(g.kcal - t.kcal));
+      const remP = Math.max(0, Math.round(g.prot - t.prot));
+      const statusPrefix = hasApiKey() ? '🟢 IA Online' : '🟡 Offline (sem chave)';
+      document.getElementById('chatContextSubtitle').textContent = `${statusPrefix} • Restam ${remK} kcal • ${remP}g P`;
+      const warn = document.getElementById('chatApiWarningBanner');
+      if (warn) warn.classList.toggle('hidden', hasApiKey());
+    }
+
     function openAiChat() {
       const g = getDayGoals(selectedDate), t = getDayTotals(selectedDate);
       const remK = Math.max(0, Math.round(g.kcal - t.kcal));
       const remP = Math.max(0, Math.round(g.prot - t.prot));
       const pName = (state.profile.name || '').trim();
-      document.getElementById('chatContextSubtitle').textContent = `Restam ${remK} kcal • ${remP}g P • ${getDay(selectedDate).isWorkout ? 'Treino' : 'Descanso'}`;
+      updateChatHeaderStatus();
+
       if (!state.chatHistory.length) {
         state.chatHistory.push({
           role: 'ai',
-          text: `Fala${pName ? ', **' + pName + '**' : ''}! Sou o **NutriPilot IA** ${state.profile.avatar || '🥗'}\nJá estou vendo seu saldo de hoje (restam **${remK} kcal** e **${remP}g de proteína**).\n\nMe pergunte qualquer dúvida, mande foto de um prato/rótulo ou toque nos atalhos abaixo!`
+          text: `Oi${pName ? ', **' + pName + '**' : ''}! Sou seu **NutriPilot IA** ${state.profile.avatar || '🥗'}\nEstou acompanhando seu dia agora (restam **${remK} kcal** e **${remP}g de proteína**).\n\nVocê pode me perguntar qualquer coisa — tipo *"quantas tâmaras posso comer?"*, *"adapta minha rotina para treinar de manhã"* ou mandar foto de um prato — que eu calculo e já crio botões para aplicar direto no seu app!`
         });
         saveState();
       }
@@ -3237,6 +3488,115 @@ Retorne APENAS JSON válido no formato:
         .replace(/\n/g, '<br>');
     }
 
+    function extractAiActions(rawText) {
+      const actions = [];
+      const regex = /\[\[ACTION:(\{[\s\S]*?\})\]\]/g;
+      const cleanText = (rawText || '').replace(regex, (_, jsonStr) => {
+        try {
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && parsed.type && parsed.data) {
+            actions.push({
+              type: parsed.type,
+              label: parsed.label || '✨ Aplicar no App',
+              data: parsed.data,
+              applied: false
+            });
+          }
+        } catch {}
+        return '';
+      }).replace(/\n{3,}/g, '\n\n').trim();
+      return { cleanText: cleanText || 'Pronto! Veja as opções abaixo:', actions };
+    }
+
+    function applyAiAction(msgIdx, actIdx) {
+      const msg = state.chatHistory[msgIdx];
+      const act = msg?.actions?.[actIdx];
+      if (!act || act.applied) return;
+
+      const d = act.data || {};
+      if (act.type === 'add_meal') {
+        addMealObj({
+          name: d.name || 'Alimento',
+          kcal: Number(d.kcal) || 0,
+          prot: Number(d.prot) || 0,
+          carb: Number(d.carb) || 0,
+          fat: Number(d.fat) || 0,
+          fiber: Number(d.fiber) || 0,
+          time: d.time || new Date().toTimeString().slice(0, 5)
+        });
+      } else if (act.type === 'update_goals') {
+        if (Number(d.kcalBase) >= 1000) state.profile.kcalBase = Math.round(Number(d.kcalBase));
+        if (Number(d.protBase) >= 30) state.profile.protBase = Math.round(Number(d.protBase));
+        if (Number(d.carbBase) >= 20) state.profile.carbBase = Math.round(Number(d.carbBase));
+        if (Number(d.fatBase) >= 20) state.profile.fatBase = Math.round(Number(d.fatBase));
+        if (Number(d.waterBase) >= 1200) state.profile.waterBase = Math.round(Number(d.waterBase));
+        saveState();
+        renderHoje();
+        showToast('🎯 Metas atualizadas pela IA!');
+      } else if (act.type === 'update_routine') {
+        if (d.workoutTime && /^\d{2}:\d{2}$/.test(d.workoutTime)) {
+          state.profile.workoutTime = d.workoutTime;
+        }
+        if (Array.isArray(d.workoutDays)) {
+          state.profile.workoutDays = d.workoutDays
+            .map(Number)
+            .filter(n => !isNaN(n) && n >= 0 && n <= 6)
+            .sort();
+          const dow = new Date(selectedDate + 'T12:00:00').getDay();
+          getDay(selectedDate).isWorkout = state.profile.workoutDays.includes(dow);
+        }
+        if (Array.isArray(d.mealSlots) && d.mealSlots.length) {
+          state.profile.mealSlots = d.mealSlots
+            .filter(s => s && s.time && s.name)
+            .map(s => ({ time: String(s.time).slice(0, 5), name: String(s.name).slice(0, 40) }));
+        }
+        saveState();
+        renderHoje();
+        showToast('⏰ Rotina e horários atualizados pela IA!');
+      } else if (act.type === 'add_favorite') {
+        state.favorites.unshift({
+          id: 'f_' + Date.now(),
+          emoji: d.emoji || '🍽️',
+          name: d.name || 'Favorito IA',
+          kcal: Number(d.kcal) || 0,
+          prot: Number(d.prot) || 0,
+          carb: Number(d.carb) || 0,
+          fat: Number(d.fat) || 0,
+          fiber: Number(d.fiber) || 0
+        });
+        saveState();
+        renderHoje();
+        showToast(`⭐ "${d.name}" salvo nos Favoritos!`);
+      } else if (act.type === 'add_shopping') {
+        const items = Array.isArray(d.items) ? d.items : (d.name ? [d] : []);
+        const validAisles = ['acougue', 'hortifruti', 'mercearia', 'laticinios', 'outros'];
+        items.forEach(it => {
+          if (!it?.name) return;
+          state.shopping.push({
+            id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            name: String(it.name),
+            qty: String(it.qty || ''),
+            aisle: validAisles.includes(it.aisle) ? it.aisle : 'outros',
+            bought: false
+          });
+        });
+        saveState();
+        showToast(`🛒 ${items.length} item(ns) adicionado(s) às Compras!`);
+      } else if (act.type === 'update_notes') {
+        if (typeof d.notes === 'string') {
+          state.profile.notes = d.notes.trim();
+          saveState();
+          showToast('📝 Preferências da dieta salvas!');
+        }
+      }
+
+      act.applied = true;
+      saveState();
+      if (act.type !== 'add_meal') playSound('habit');
+      updateChatHeaderStatus();
+      renderChatMessages();
+    }
+
     function renderChatMessages() {
       const box = document.getElementById('chatMessagesBox');
       box.innerHTML = state.chatHistory.map((m, idx) => {
@@ -3245,15 +3605,27 @@ Retorne APENAS JSON válido no formato:
             <div class="flex justify-end">
               <div class="max-w-[85%] rounded-2xl rounded-br-md bg-emerald-500 text-slate-950 px-3.5 py-2.5 text-xs font-bold space-y-1.5 shadow">
                 ${m.hasPhoto ? '<span class="inline-block px-2 py-0.5 rounded-lg bg-slate-950/15 text-[10px]">📷 Foto anexada</span><br>' : ''}
-                <span>${(m.text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>
+                <span>${escHtml(m.text)}</span>
               </div>
             </div>
           `;
         }
+        const actionsHtml = (m.actions && m.actions.length) ? `
+          <div class="pt-2 border-t border-slate-800/80 space-y-1.5">
+            ${m.actions.map((act, aIdx) => `
+              <button onclick="applyAiAction(${idx}, ${aIdx})" ${act.applied ? 'disabled' : ''} class="w-full py-2 px-3 rounded-xl text-[11px] font-extrabold text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${act.applied ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300' : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow'}">
+                <span class="truncate">${act.applied ? '✅ Aplicado: ' : ''}${escHtml(act.label)}</span>
+                <span class="shrink-0">${act.applied ? '✓' : '→'}</span>
+              </button>
+            `).join('')}
+          </div>
+        ` : '';
+
         return `
           <div class="flex justify-start">
-            <div class="max-w-[88%] rounded-2xl rounded-bl-md bg-surface-900 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed space-y-2">
+            <div class="max-w-[90%] rounded-2xl rounded-bl-md bg-surface-900 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed space-y-2">
               <div>${formatChatMarkdown(m.text)}</div>
+              ${actionsHtml}
               <div class="flex justify-end">
                 <button onclick="copyChatMessage(${idx})" class="text-[10px] font-bold text-slate-400 hover:text-emerald-400">📋 Copiar</button>
               </div>
@@ -3351,51 +3723,142 @@ Retorne APENAS JSON válido no formato:
       const remP = Math.round(g.prot - t.prot);
       const remC = Math.round(g.carb - t.carb);
       const remF = Math.round(g.fat - t.fat);
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      const wDaysTxt = (p.workoutDays || []).map(i => dayNames[i]).join(', ') || 'nenhum definido';
       const slots = (p.mealSlots || []).map(s => `${s.time} ${s.name}`).join(', ');
       const mealsToday = d.meals.length
-        ? d.meals.map(m => `${m.time || ''} ${m.name} (${Math.round(m.kcal)}kcal, P:${Math.round(m.prot)}g)`).join('; ')
+        ? d.meals.map(m => `${m.time || ''} ${m.name} (${Math.round(m.kcal)}kcal, P:${Math.round(m.prot)}g, C:${Math.round(m.carb)}g, G:${Math.round(m.fat)}g)`).join('; ')
         : 'nenhuma ainda';
+      const favsTxt = (state.favorites || []).slice(0, 8).map(f => `${f.name} (${f.kcal}kcal, P:${f.prot}g)`).join('; ');
       const lastChk = state.checkins.length ? state.checkins[state.checkins.length - 1] : null;
+      const goalLabels = { emagrecer: 'Emagrecer', recomposicao: 'Recomposição corporal', ganhar: 'Ganhar massa muscular' };
 
       return [
-        `Você é o NutriPilot IA, copiloto pessoal de nutrição prática em português do Brasil.`,
-        `Seja direto, amigável, visual (use **negrito**, listas curtas e emojis) e sugira alimentos brasileiros acessíveis com gramas e medidas caseiras.`,
-        `Usuário: ${p.name || 'Usuário'} | Objetivo: ${p.goal} | Peso: ${lastChk ? lastChk.weight : p.weight}kg | Restrições/preferências: ${p.notes || 'nenhuma'}.`,
-        `Data: ${selectedDate} (${d.isWorkout ? 'Dia de Treino às ' + p.workoutTime : 'Dia de Descanso'}).`,
-        `Meta hoje: ${g.kcal} kcal | P:${g.prot}g | C:${g.carb}g | G:${g.fat}g | Água:${g.water}ml.`,
-        `Consumido hoje: ${Math.round(t.kcal)} kcal | P:${Math.round(t.prot)}g | C:${Math.round(t.carb)}g | G:${Math.round(t.fat)}g | Água:${d.water}ml.`,
-        `Saldo restante: ${remK} kcal | P:${remP}g | C:${remC}g | G:${remF}g.`,
-        `Horários de refeição: ${slots}.`,
-        `Refeições já lançadas hoje: ${mealsToday}.`,
-        `Se o usuário pedir /whats, gere um cartão compacto no formato nativo do WhatsApp (*negrito*, _itálico_).`
+        `Você é o NutriPilot IA, nutricionista prático e copiloto pessoal em português do Brasil.`,
+        `REGRAS FUNDAMENTAIS DE RESPOSTA:`,
+        `1. Responda EXATAMENTE o que o usuário perguntou primeiro, de forma direta, humana e personalizada para o perfil dele.`,
+        `2. Se perguntarem sobre um alimento específico (ex: "quantas tâmaras posso comer?", "posso comer pão de queijo?", "qual fruta agora?"), calcule a porção ideal em unidades e gramas usando os macros REAIS do alimento + o saldo restante do usuário hoje + objetivo + horário atual.`,
+        `3. Se o usuário contar sobre sua rotina, restrições, horários, gostos ou pedir para adaptar dieta/metas/cardápio, monte uma proposta personalizada e prática com alimentos brasileiros acessíveis.`,
+        `4. Use formatação limpa (**negrito**, listas curtas, emojis moderados) e nunca responda com textos genéricos fora do assunto.`,
+        ``,
+        `DADOS REAIS DO PERFIL ATUAL:`,
+        `- Nome: ${p.name || 'Usuário'} | Sexo: ${p.sex} | Idade: ${p.age} anos | Altura: ${p.height} cm | Peso: ${lastChk ? lastChk.weight : p.weight} kg`,
+        `- Objetivo: ${goalLabels[p.goal] || p.goal} | Fase: ${p.phase || 1}`,
+        `- Preferências / Restrições: ${p.notes || 'nenhuma informada ainda'}`,
+        `- Horário atual: ${nowTime} | Data selecionada: ${selectedDate} (${d.isWorkout ? 'Dia de Treino às ' + p.workoutTime : 'Dia de Descanso'})`,
+        `- Dias de treino na semana: ${wDaysTxt}`,
+        `- Horários de refeição atuais: ${slots}`,
+        `- Meta hoje: ${g.kcal} kcal | Prot: ${g.prot}g | Carb: ${g.carb}g | Gord: ${g.fat}g | Fibras: ${g.fiber}g | Água: ${g.water}ml`,
+        `- Consumido hoje: ${Math.round(t.kcal)} kcal | Prot: ${Math.round(t.prot)}g | Carb: ${Math.round(t.carb)}g | Gord: ${Math.round(t.fat)}g | Água: ${d.water}ml`,
+        `- Saldo restante hoje: ${remK} kcal | Prot: ${remP}g | Carb: ${remC}g | Gord: ${remF}g`,
+        `- Refeições lançadas hoje: ${mealsToday}`,
+        `- Favoritos do usuário: ${favsTxt || 'nenhum'}`,
+        ``,
+        `AÇÕES APLICÁVEIS NO APP (USE QUANDO AJUDAR O USUÁRIO A AGIR COM 1 TOQUE):`,
+        `Sempre que você sugerir uma porção concreta que o usuário possa registrar hoje, OU adaptar metas, rotina/horários, salvar um prato nos favoritos, adicionar itens às compras ou guardar uma preferência/restrição nova, adicione no FINAL da resposta uma ou mais linhas no formato EXATO abaixo (JSON válido em 1 única linha, sem crases):`,
+        `[[ACTION:{"type":"add_meal","label":"➕ Registrar 3 Tâmaras (70 kcal)","data":{"name":"3 Tâmaras","kcal":70,"prot":1,"carb":18,"fat":0,"fiber":2}}]]`,
+        `[[ACTION:{"type":"update_goals","label":"🎯 Aplicar novas metas (1650 kcal)","data":{"kcalBase":1650,"protBase":125,"carbBase":165,"fatBase":52,"waterBase":2500}}]]`,
+        `[[ACTION:{"type":"update_routine","label":"⏰ Atualizar horários e treino","data":{"workoutTime":"07:00","workoutDays":[1,2,3,4,5],"mealSlots":[{"time":"06:15","name":"Pré-Treino"},{"time":"08:30","name":"Café Pós-Treino"},{"time":"12:30","name":"Almoço"},{"time":"16:30","name":"Lanche"},{"time":"20:00","name":"Jantar"}]}}]]`,
+        `[[ACTION:{"type":"add_favorite","label":"⭐ Salvar nos Favoritos","data":{"emoji":"🍓","name":"Iogurte c/ Tâmaras e Aveia","kcal":240,"prot":10,"carb":38,"fat":5,"fiber":4}}]]`,
+        `[[ACTION:{"type":"add_shopping","label":"🛒 Adicionar às Compras","data":{"items":[{"name":"Tâmara sem caroço","qty":"200g","aisle":"hortifruti"}]}}]]`,
+        `[[ACTION:{"type":"update_notes","label":"📝 Salvar preferência no perfil","data":{"notes":"Prefere lanches doces com frutas, sem lactose"}}]]`,
+        `Se o usuário pedir /whats, gere um cartão compacto no formato do WhatsApp (*negrito*, _itálico_).`
       ].join('\n');
     }
 
-    function localChatFallback(userText) {
-      const low = (userText || '').toLowerCase();
+    // Tabela local leve para responder alimentos comuns mesmo quando o aparelho está sem chave API
+    const OFFLINE_FOODS = [
+      { keys: ['tamara', 'tamaras'], name: 'Tâmara seca (unidade média ~8g)', unit: 'un', kcal: 23, prot: 0.2, carb: 6, fat: 0, fiber: 0.7, note: 'Se for tâmara Medjool (grande ~24g), cada 1 unidade tem ~66 kcal e 18g de carbo (então divida a quantidade por 3).' },
+      { keys: ['banana', 'bananas'], name: 'Banana prata (1 unidade ~70g)', unit: 'un', kcal: 68, prot: 1, carb: 18, fat: 0, fiber: 1.5, note: 'Ótima opção de carboidrato rápido antes do treino ou com aveia/iogurte.' },
+      { keys: ['maca', 'macas'], name: 'Maçã média (~130g)', unit: 'un', kcal: 72, prot: 0.4, carb: 19, fat: 0.2, fiber: 3, note: 'Ótima para saciedade com poucas calorias.' },
+      { keys: ['ovo', 'ovos'], name: 'Ovo inteiro (1 unidade)', unit: 'un', kcal: 75, prot: 6.5, carb: 0.5, fat: 5, fiber: 0, note: 'Excelente fonte de proteína barata e saciedade.' },
+      { keys: ['pao frances', 'paozinho'], name: 'Pão francês (1 unidade 50g)', unit: 'un', kcal: 150, prot: 4.5, carb: 29, fat: 1.5, fiber: 1.2, note: 'Combine com proteína (ovo, frango ou queijo magro) para segurar a fome.' },
+      { keys: ['pao de queijo'], name: 'Pão de queijo médio (1 unidade 30g)', unit: 'un', kcal: 95, prot: 2.5, carb: 12, fat: 4, fiber: 0, note: 'Fácil de exagerar porque é pequeno e denso em calorias.' },
+      { keys: ['chocolate', 'bombom', 'bis'], name: 'Quadradinho de chocolate (~10g)', unit: 'un', kcal: 55, prot: 0.7, carb: 6, fat: 3.2, fiber: 0.5, note: 'Prefira comer após uma refeição com proteína para evitar pico de vontade.' },
+      { keys: ['castanha', 'amendoim', 'nozes'], name: 'Castanha / Oleaginosa (10g)', unit: 'porção de 10g', kcal: 62, prot: 1.8, carb: 2, fat: 5.5, fiber: 0.8, note: 'Gordura boa, mas bem calórica — vale porcionar antes de comer.' },
+      { keys: ['uva', 'uvas'], name: 'Uva (100g / ~15 bagos)', unit: 'porção de 100g', kcal: 69, prot: 0.7, carb: 18, fat: 0.2, fiber: 1, note: 'Refrescante e ótima para matar vontade de doce.' },
+      { keys: ['morango', 'morangos'], name: 'Morango (100g / ~8 un)', unit: 'porção de 100g', kcal: 32, prot: 0.7, carb: 7.7, fat: 0.3, fiber: 2, note: 'Super baixo em calorias — dá bastante volume!' },
+      { keys: ['tapioca'], name: 'Goma de tapioca (2 col. sopa / 40g)', unit: 'porção de 40g', kcal: 100, prot: 0, carb: 25, fat: 0, fiber: 0, note: 'Recheie com proteína (ovos, frango, queijo) para equilibrar.' },
+      { keys: ['acai'], name: 'Açaí puro/tradicional (100ml)', unit: '100ml', kcal: 110, prot: 1.2, carb: 18, fat: 3.5, fiber: 2, note: 'Atenção aos acompanhamentos (leite condensado e granola sobem rápido as calorias).' }
+    ];
+
+    function normalizeText(str) {
+      return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function localChatFallback(userText, reason = 'NO_KEY') {
+      const low = normalizeText(userText);
       const d = getDay(selectedDate), g = getDayGoals(selectedDate), t = getDayTotals(selectedDate);
       const rk = Math.max(0, Math.round(g.kcal - t.kcal));
       const rp = Math.max(0, Math.round(g.prot - t.prot));
       const rc = Math.max(0, Math.round(g.carb - t.carb));
       const pName = (state.profile.name || '').trim();
+      const apiHint = reason === 'NO_KEY'
+        ? `\n\n🔑 _Modo offline (sem chave API neste aparelho). Toque em **🔑 Colar chave** lá em cima para liberar a IA completa que entende qualquer alimento e adapta sua rotina!_`
+        : `\n\n⚠️ _Não consegui falar com o servidor da IA agora (${reason}). Tente novamente ou confira sua chave no botão **API**._`;
 
       if (low.includes('/whats')) {
         const pct = Math.min(100, Math.round((t.kcal / Math.max(1, g.kcal)) * 100));
-        return `🥗 *NUTRIPILOT${pName ? ' — ' + pName.toUpperCase() : ''}*\n📊 *${pct}%* (${Math.round(t.kcal)}/${g.kcal} kcal)\n🥩 Prot: *${Math.round(t.prot)}/${g.prot}g* | 🍚 Carb: ${Math.round(t.carb)}/${g.carb}g | 🥑 Gord: ${Math.round(t.fat)}/${g.fat}g\n💧 Água: *${d.water}/${g.water} ml*\n_Restam ${rk} kcal e ${rp}g de proteína hoje._`;
+        return {
+          text: `🥗 *NUTRIPILOT${pName ? ' — ' + pName.toUpperCase() : ''}*\n📊 *${pct}%* (${Math.round(t.kcal)}/${g.kcal} kcal)\n🥩 Prot: *${Math.round(t.prot)}/${g.prot}g* | 🍚 Carb: ${Math.round(t.carb)}/${g.carb}g | 🥑 Gord: ${Math.round(t.fat)}/${g.fat}g\n💧 Água: *${d.water}/${g.water} ml*\n_Restam ${rk} kcal e ${rp}g de proteína hoje._`,
+          actions: []
+        };
       }
+
+      // Verifica se perguntou sobre um alimento específico da tabela offline
+      const matchedFood = OFFLINE_FOODS.find(f => f.keys.some(k => low.includes(k)));
+      if (matchedFood) {
+        const maxByKcal = Math.floor(Math.min(rk * 0.25, 220) / Math.max(1, matchedFood.kcal));
+        const maxByCarb = matchedFood.carb > 0 ? Math.floor(Math.min(rc * 0.35, 35) / matchedFood.carb) : 4;
+        const suggestedQty = Math.max(1, Math.min(4, maxByKcal || 1, maxByCarb || 1));
+        const totK = Math.round(matchedFood.kcal * suggestedQty);
+        const totP = Math.round(matchedFood.prot * suggestedQty);
+        const totC = Math.round(matchedFood.carb * suggestedQty);
+        const totF = Math.round(matchedFood.fat * suggestedQty);
+        const totFib = Math.round((matchedFood.fiber || 0) * suggestedQty);
+
+        return {
+          text: `📌 **${matchedFood.name}**\nPara o seu saldo de hoje (**${rk} kcal** e **${rc}g de carbo** restantes), uma porção equilibrada seria **${suggestedQty} ${matchedFood.unit}**:\n• **~${totK} kcal** | P: ${totP}g | C: ${totC}g | G: ${totF}g\n\n💡 ${matchedFood.note}${apiHint}`,
+          actions: [{
+            type: 'add_meal',
+            label: `➕ Registrar ${suggestedQty}x ${matchedFood.name.split('(')[0].trim()} (${totK} kcal)`,
+            data: { name: `${suggestedQty}x ${matchedFood.name.split('(')[0].trim()}`, kcal: totK, prot: totP, carb: totC, fat: totF, fiber: totFib },
+            applied: false
+          }]
+        };
+      }
+
       if (low.includes('doce')) {
-        return `🍫 **Para matar a vontade de doce sem sair do plano** (restam **${rk} kcal**):\n• **Iogurte natural (170g) + 1 col. chá cacau + adoçante + morango/banana** (~140 kcal | 7g P)\n• **1 banana amassada c/ canela no micro-ondas + 15g pasta de amendoim** (~190 kcal)\n• **2 quadradinhos de chocolate 70%** (~110 kcal)`;
+        return {
+          text: `🍫 **Para matar a vontade de doce** (restam **${rk} kcal**):\n• **Iogurte natural (170g) + cacau + adoçante + fruta** (~140 kcal | 7g P)\n• **1 banana amassada c/ canela + 15g pasta de amendoim** (~190 kcal)\n• **2 a 3 tâmaras ou 2 quadradinhos de chocolate 70%** (~70–110 kcal)${apiHint}`,
+          actions: []
+        };
       }
       if (low.includes('barat') || low.includes('/rapido') || low.includes('10 min')) {
-        return `💸 **Opções baratas em até 10 min** (saldo: **${rk} kcal** | **${rp}g P**):\n• **Cuscuz + 3 ovos mexidos** (~390 kcal | 21g P | ~R$ 4)\n• **Pão francês + 120g frango desfiado** (~340 kcal | 39g P | ~R$ 5)\n• **Crepioca (1 ovo + 2 claras + 30g goma)** (~235 kcal | 18g P)`;
+        return {
+          text: `💸 **Opções baratas em até 10 min** (saldo: **${rk} kcal** | **${rp}g P**):\n• **Cuscuz + 3 ovos mexidos** (~390 kcal | 21g P)\n• **Pão francês + 120g frango desfiado** (~340 kcal | 39g P)\n• **Crepioca (1 ovo + 2 claras + 30g goma)** (~235 kcal | 18g P)${apiHint}`,
+          actions: []
+        };
       }
       if (low.includes('linha') || low.includes('/deslize') || low.includes('compensar')) {
-        return `🧯 **Zero culpa!** Não pule refeições nem faça restrição extrema.\n• Foque em **proteína magra + salada + bastante água** na próxima refeição.\n• Se passou muito das calorias, vá na aba **⚡ Modos → Modo Saí da Linha** e clique em **Diluir em 3 Dias** para manter a média da semana no alvo!`;
+        return {
+          text: `🧯 **Zero culpa!** Não pule refeições nem faça restrição extrema.\n• Foque em **proteína magra + salada + bastante água** na próxima refeição.\n• Na aba **⚡ Modos → Modo Saí da Linha**, você pode diluir o excesso em 3 dias!${apiHint}`,
+          actions: []
+        };
       }
       if (low.includes('treino')) {
-        return `🏋️ **Dica de Treino (${d.isWorkout ? 'Treino às ' + state.profile.workoutTime : 'Dia de Descanso'}):**\n• **Pré-treino (45–60 min antes):** carboidrato leve (1 banana + 30g aveia ou pão c/ doce de leite) + 400ml água.\n• **Pós-treino:** 35–45g de proteína (130g frango ou whey/ovos) + carboidrato para recuperação.`;
+        return {
+          text: `🏋️ **Dica de Treino (${d.isWorkout ? 'Treino às ' + state.profile.workoutTime : 'Dia de Descanso'}):**\n• **Pré-treino (45–60 min antes):** carboidrato leve (banana + aveia, pão ou 2–3 tâmaras) + água.\n• **Pós-treino:** 30–45g de proteína + carboidrato para recuperação.${apiHint}`,
+          actions: []
+        };
       }
-      return `📊 **Seu resumo de hoje:**\n• Restam **${rk} kcal**, **${rp}g de proteína** e **${rc}g de carbo**.\n• Água: **${d.water}/${g.water} ml**.\n\n💡 _Sugestão rápida:_ use **120g de frango desfiado** (~37g P) ou **omelete de 2 ovos + 3 claras** (~24g P) para bater sua proteína.\n_(Para respostas completas com IA e leitura de fotos no chat, confira sua conexão ou a chave no botão **API** no topo.)_`;
+
+      // Não finge resposta genérica quando a IA não está conectada!
+      return {
+        text: `⚠️ **A IA completa ainda não está conectada neste aparelho${pName ? ', ' + pName : ''}!**\nPor isso não consegui analisar especificamente *"${userText}"* agora.\n\n📊 **Seu saldo atual:** restam **${rk} kcal**, **${rp}g de proteína** e **${rc}g de carbo**.\n👉 Toque no botão **🔑 Colar chave** no topo deste chat (ou em **API** na tela inicial) — assim que conectar, eu respondo qualquer dúvida e adapto sua dieta e rotina na hora!`,
+        actions: []
+      };
     }
 
     async function sendAiChatMessage() {
@@ -3412,30 +3875,47 @@ Retorne APENAS JSON válido no formato:
       inp.value = '';
       clearChatPhoto();
       chatIsSending = true;
+      playSound('aiSend');
       renderChatMessages();
 
-      const recentHistory = state.chatHistory.slice(-7, -1)
-        .map(m => `${m.role === 'user' ? 'Usuário' : 'NutriPilot'}: ${m.text}`)
-        .join('\n');
-      const fullPrompt = recentHistory
-        ? `Histórico recente:\n${recentHistory}\n\nMensagem atual do usuário:\n${userPrompt}`
-        : userPrompt;
+      // Monta histórico multi-turno real para a API Gemini entender contexto e personalização
+      const priorMsgs = state.chatHistory.slice(-11, -1).filter(m => m.text && m.text.trim());
+      const contents = [];
+      priorMsgs.forEach(m => {
+        contents.push({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        });
+      });
+      // Garante que a conversa para o Gemini comece com um turno de usuário
+      while (contents.length && contents[0].role === 'model') {
+        contents.shift();
+      }
+      const currentParts = [{ text: userPrompt }];
+      if (photoB64) {
+        currentParts.push({ inline_data: { mime_type: 'image/jpeg', data: photoB64 } });
+      }
+      contents.push({ role: 'user', parts: currentParts });
 
-      let reply = '';
+      let replyObj = { text: '', actions: [] };
       try {
-        reply = await callGemini(fullPrompt, photoB64, false, buildChatContext());
-        if (!reply) reply = localChatFallback(userPrompt);
+        const rawReply = await callGemini(contents, null, false, buildChatContext());
+        if (rawReply) {
+          const parsed = extractAiActions(rawReply);
+          replyObj = { text: parsed.cleanText, actions: parsed.actions };
+        } else {
+          replyObj = localChatFallback(userPrompt, 'Resposta vazia');
+        }
       } catch (err) {
-        const fb = localChatFallback(userPrompt);
-        reply = err.message === 'NO_KEY'
-          ? fb
-          : `${fb}\n\n⚠️ _Aviso da API:_ ${err.message}`;
+        replyObj = localChatFallback(userPrompt, err.message || 'Erro de conexão');
       } finally {
         chatIsSending = false;
       }
 
-      state.chatHistory.push({ role: 'ai', text: reply });
+      state.chatHistory.push({ role: 'ai', text: replyObj.text, actions: replyObj.actions || [] });
       saveState();
+      playSound('aiReply');
+      updateChatHeaderStatus();
       renderChatMessages();
     }
 
@@ -3572,10 +4052,11 @@ Retorne APENAS JSON válido no formato:
     function init() {
       setupDynamicManifest();
       ensureProfilesIndex();
+      updateSoundBtn();
       updateApiDot();
       initScannerChips();
-      switchScannerMode('prato');
-      switchTab('hoje');
+      switchScannerMode('prato', true);
+      switchTab('hoje', true);
       initInstallBanner();
       // Se for uma pessoa nova entrando pela primeira vez, abre automaticamente o cadastro guiado
       if (!state.profile.onboarded && !state.profile.name && Object.keys(state.days).length === 0) {
