@@ -895,7 +895,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="font-extrabold text-base text-white">🔑 Conectar IA Gemini</h3>
-          <p class="text-[11px] text-slate-400">Fica salva só na memória privada do seu celular</p>
+          <p class="text-[11px] text-slate-400">Fica salva só na memória privada do seu celular • v2.2</p>
         </div>
         <button onclick="closeModal('apiModal')" class="w-8 h-8 rounded-full bg-surface-800 font-bold text-slate-300">✕</button>
       </div>
@@ -1323,96 +1323,94 @@
       if (soundEnabled) {
         unlockAudio();
         playSound('habit');
-        showToast('🔊 Efeitos sonoros ativados!');
+        showToast('🔊 Efeitos sonoros ativados! (v2.2)');
       } else {
         showToast('🔇 Efeitos sonoros silenciados.');
       }
     }
 
-    // Sintetiza sons curtos, limpos e audíveis em celular e PC (aguarda resume() antes de tocar)
+    // Sintetiza sons curtos, limpos e audíveis em celular e PC (disparo síncrono compatível com iOS/PWA)
     function playSound(kind) {
       if (!soundEnabled) return;
       try {
         const ctx = ensureAudioCtx();
         if (!ctx) return;
 
+        const wasSuspended = ctx.state === 'suspended';
+        if (wasSuspended) {
+          ctx.resume().catch(() => {});
+        }
+
         const schedule = () => {
-          const now = ctx.currentTime + 0.01;
+          const now = ctx.currentTime + (wasSuspended ? 0.03 : 0.005);
           const master = ctx.createGain();
           master.gain.setValueAtTime(0.85, now);
           master.connect(ctx.destination);
 
           const playTone = (freqStart, freqEnd, dur, type = 'sine', vol = 0.25, delay = 0) => {
-            const t0 = now + delay;
             const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+            const g = ctx.createGain();
+            const t0 = now + delay;
             osc.type = type;
             osc.frequency.setValueAtTime(freqStart, t0);
             if (freqEnd && freqEnd !== freqStart) {
-              osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
             }
-            gain.gain.setValueAtTime(0.0001, t0);
-            gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
-            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-            osc.connect(gain);
-            gain.connect(master);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(g);
+            g.connect(master);
             osc.start(t0);
-            osc.stop(t0 + dur + 0.03);
+            osc.stop(t0 + dur + 0.02);
           };
 
           if (kind === 'water') {
-            // Gotinha d'água líquida e cristalina subindo
-            playTone(380, 980, 0.14, 'sine', 0.32, 0);
-            playTone(760, 1460, 0.09, 'sine', 0.20, 0.075);
-            haptic(14);
+            // Gotinha d'água subindo
+            playTone(360, 760, 0.13, 'sine', 0.3, 0);
+            playTone(620, 980, 0.09, 'sine', 0.18, 0.06);
+            haptic(10);
           } else if (kind === 'waterMinus') {
-            // Gota descendo suavemente
-            playTone(640, 300, 0.13, 'sine', 0.24, 0);
-            haptic(8);
+            // Gotinha descendo
+            playTone(540, 290, 0.12, 'sine', 0.22, 0);
           } else if (kind === 'meal') {
-            // Pop orgânico de marimba em 2 notas calorosas
-            playTone(523.25, 523.25, 0.13, 'triangle', 0.28, 0);
-            playTone(783.99, 783.99, 0.20, 'triangle', 0.26, 0.07);
-            haptic(16);
+            // Pop suave de marimba (2 notas alegres)
+            playTone(440, 440, 0.11, 'triangle', 0.28, 0);
+            playTone(659.25, 659.25, 0.15, 'triangle', 0.26, 0.08);
+            haptic(15);
           } else if (kind === 'habit') {
-            // Estalo musical limpo de conclusão
-            playTone(659.25, 659.25, 0.09, 'sine', 0.24, 0);
-            playTone(987.77, 987.77, 0.15, 'sine', 0.24, 0.055);
+            // Estalo limpo de check
+            playTone(587.33, 880, 0.09, 'sine', 0.24, 0);
             haptic(10);
           } else if (kind === 'tab') {
-            // Toque suave de navegação
-            playTone(360, 210, 0.055, 'triangle', 0.16, 0);
+            // Clique suave minimalista
+            playTone(480, 560, 0.05, 'sine', 0.12, 0);
           } else if (kind === 'delete') {
-            // Som suave de remover/desfazer
-            playTone(330, 150, 0.15, 'triangle', 0.22, 0);
-            haptic(10);
+            // Queda suave ao apagar
+            playTone(340, 210, 0.11, 'sine', 0.2, 0);
           } else if (kind === 'aiSend') {
-            // Brilho sutil ao enviar mensagem para a IA
-            playTone(520, 880, 0.13, 'sine', 0.22, 0);
+            // Brilho sutil ao enviar mensagem
+            playTone(523.25, 783.99, 0.1, 'sine', 0.2, 0);
           } else if (kind === 'aiReply') {
             // Acorde cristalino quando a IA responde
-            playTone(659.25, 659.25, 0.14, 'sine', 0.20, 0);
-            playTone(830.61, 830.61, 0.16, 'sine', 0.20, 0.065);
-            playTone(1046.5, 1046.5, 0.24, 'sine', 0.22, 0.13);
+            playTone(587.33, 587.33, 0.14, 'sine', 0.18, 0);
+            playTone(880, 880, 0.18, 'sine', 0.18, 0.07);
           } else if (kind === 'goalHit') {
-            // Fanfarra de conquista (Dó-Mi-Sol-Dó)
-            playTone(523.25, 523.25, 0.14, 'triangle', 0.26, 0);
-            playTone(659.25, 659.25, 0.14, 'triangle', 0.26, 0.085);
-            playTone(783.99, 783.99, 0.16, 'triangle', 0.26, 0.17);
-            playTone(1046.5, 1046.5, 0.35, 'sine', 0.30, 0.255);
-            haptic([18, 45, 25]);
+            // Fanfarra curta de meta batida
+            playTone(523.25, 523.25, 0.12, 'triangle', 0.28, 0);
+            playTone(659.25, 659.25, 0.12, 'triangle', 0.28, 0.09);
+            playTone(783.99, 783.99, 0.14, 'triangle', 0.3, 0.18);
+            playTone(1046.5, 1046.5, 0.28, 'triangle', 0.32, 0.28);
+            haptic([20, 40, 30]);
           } else if (kind === 'error') {
             // Aviso suave
             playTone(250, 200, 0.12, 'sine', 0.22, 0);
             playTone(195, 165, 0.14, 'sine', 0.22, 0.12);
+            haptic([25, 30, 25]);
           }
         };
 
-        if (ctx.state === 'suspended') {
-          ctx.resume().then(schedule).catch(() => {});
-        } else {
-          schedule();
-        }
+        schedule();
       } catch {}
     }
 
